@@ -1,0 +1,5 @@
+﻿data;ticker;tipo;quantidade;preco;taxas;corretora;obs
+02/01/2025;BBDC4;Saldo inicial;300;14,20;;BTG;posição de antes
+15/01/2025;PETR4;Compra;100;37,50;4,90;XP;
+03/02/2025;HGLG11;Compra;10;158,20;;XP;
+10/03/2025;PETR4;Venda;50;39,10;4,90;XP;
