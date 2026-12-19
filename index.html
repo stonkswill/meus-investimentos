@@ -11,6 +11,7 @@
 <script src="armazenamento.js"></script>
 </head>
 <body>
+<meta name="claude:search" content="Painel escuro de uma carteira de investimentos da bolsa brasileira: patrimônio, variação do dia, ações, FIIs, BDRs e renda fixa, com cotações ao vivo, proventos, rentabilidade contra CDI e Ibovespa e gráficos de candles. Parecido com um terminal de mercado ou o app de uma corretora.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -33,7 +34,7 @@
   --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --r: 8px;
-  --c1: #FACC15; --c2: #10B981; --c3: #3B82F6; --c4: #FBBF24; --c5: #22D3EE; --c6: #F472B6;
+  --c1: #FACC15; --c2: #10B981; --c3: #3B82F6; --c4: #FBBF24; --c5: #22D3EE; --c6: #F472B6; --c7: #A855F7;
   --cdi: #8A8A94;
   /* setores: começam pelas cores das classes e seguem com tons bem separados entre si */
   --g1: #FACC15; --g2: #3B82F6; --g3: #10B981; --g4: #F472B6; --g5: #FB923C; --g6: #22D3EE;
@@ -120,7 +121,7 @@ button, input, select, textarea { font: inherit; }
 .aloc-leg b { font-family: var(--font-num); font-weight: 500; font-variant-numeric: tabular-nums; }
 .aloc-leg small { grid-column: 2 / -1; color: var(--muted); font-family: var(--font-num); font-size: .72rem; }
 .k-Ações { background: var(--c1); } .k-FIIs { background: var(--c3); } .k-BDRs { background: var(--c2); }
-.k-ETFs { background: var(--c5); } .k-Renda.fixa, .k-Renda-fixa { background: var(--c4); } .k-Cripto { background: var(--c6); }
+.k-ETFs { background: var(--c5); } .k-Renda.fixa, .k-Renda-fixa { background: var(--c7); } .k-Cripto { background: var(--c6); }
 
 /* barras horizontais (posições, ranking) */
 .hbar { display: flex; flex-direction: column; }
@@ -470,7 +471,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <div class="kpis" id="det-kpis"></div>
     <article class="card">
       <div class="card-cab">
-        <div><h2 class="card-titulo">Preço</h2><p class="card-nota" id="det-graf-nota">Candles diários. Role para dar zoom e arraste para andar no tempo.</p></div>
+        <div><h2 class="card-titulo" id="det-graf-tit">Preço</h2><p class="card-nota" id="det-graf-nota">Candles diários. Role para dar zoom e arraste para andar no tempo.</p></div>
         <div class="segs" role="group" aria-label="Período do gráfico" id="seg-det">
           <button type="button" class="segb" data-n="3" aria-pressed="false">3M</button>
           <button type="button" class="segb" data-n="6" aria-pressed="false">6M</button>
@@ -485,7 +486,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </article>
     <div class="duas-iguais">
       <article class="card">
-        <div class="card-cab"><div><h2 class="card-titulo">Faixa de 52 semanas</h2><p class="card-nota" id="faixa-nota">Onde o preço está entre a mínima e a máxima do último ano.</p></div></div>
+        <div class="card-cab"><div><h2 class="card-titulo" id="det-faixa-tit">Faixa de 52 semanas</h2><p class="card-nota" id="faixa-nota">Onde o preço está entre a mínima e a máxima do último ano.</p></div></div>
         <div id="det-faixa"></div>
         <div class="kpis" id="det-dia" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
       </article>
@@ -503,13 +504,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <!-- ============ ATIVOS ============ -->
   <section class="pagina" id="ativos" hidden>
     <article class="card editor" id="ed-ativo" hidden>
-      <div class="card-cab"><div><h2 class="card-titulo" id="ea-titulo">Ativo</h2><p class="card-nota">Classe, setor e uma cotação manual de reserva. Com a cotação ao vivo ligada, a manual só vale para ativo que a planilha não cobre.</p></div></div>
+      <div class="card-cab"><div><h2 class="card-titulo" id="ea-titulo">Ativo</h2><p class="card-nota" id="ea-nota">Classe, setor e uma cotação manual de reserva. Com a cotação ao vivo ligada, a manual só vale para ativo que a planilha não cobre.</p></div></div>
       <form id="f-ativo" novalidate>
         <div class="campos">
           <label class="campo"><span>Classe</span><select id="ea-classe"></select></label>
-          <label class="campo"><span>Cotação R$</span><input type="text" class="mono" inputmode="decimal" id="ea-cot" autocomplete="off"></label>
-          <label class="campo"><span>Data da cotação</span><input type="date" id="ea-data"></label>
-          <label class="campo"><span>Setor</span><input type="text" id="ea-setor" autocomplete="off" placeholder="Bancos, Energia…"></label>
+          <label class="campo" id="c-ea-cot"><span>Cotação R$</span><input type="text" class="mono" inputmode="decimal" id="ea-cot" autocomplete="off"></label>
+          <label class="campo" id="c-ea-data"><span>Data da cotação</span><input type="date" id="ea-data"></label>
+          <label class="campo" id="c-ea-idx" hidden><span>Rende</span><select id="ea-idx"><option value="cdi">% do CDI</option><option value="pre">Prefixado, % ao ano</option></select></label>
+          <label class="campo" id="c-ea-taxa" hidden><span id="ea-taxa-rot">Taxa, % do CDI</span><input type="text" class="mono" inputmode="decimal" id="ea-taxa" autocomplete="off" placeholder="100"></label>
+          <label class="campo" id="c-ea-venc" hidden><span>Vencimento</span><input type="date" id="ea-venc"></label>
+          <label class="campo"><span id="ea-setor-rot">Setor</span><input type="text" id="ea-setor" autocomplete="off" placeholder="Bancos, Energia…"></label>
         </div>
         <p class="erro" id="ea-erro" hidden></p>
         <div class="acoes">
@@ -945,7 +949,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   /* ---------- classes ---------- */
   const CLASSES = ['Ações', 'FIIs', 'BDRs', 'ETFs', 'Renda fixa', 'Cripto'];
-  const COR_CLASSE = { 'Ações': 'var(--c1)', 'FIIs': 'var(--c3)', 'BDRs': 'var(--c2)', 'ETFs': 'var(--c5)', 'Renda fixa': 'var(--c4)', 'Cripto': 'var(--c6)' };
+  const COR_CLASSE = { 'Ações': 'var(--c1)', 'FIIs': 'var(--c3)', 'BDRs': 'var(--c2)', 'ETFs': 'var(--c5)', 'Renda fixa': 'var(--c7)', 'Cripto': 'var(--c6)' };
   const UNITS = new Set(['TAEE11','KLBN11','SAPR11','ALUP11','BPAC11','SANB11','ENGI11','IGTI11','CPLE11','BRBI11','AZEV11','TIET11','SULA11','RNEW11','PPLA11']);
   const ETFS = new Set(['BOVA11','BOVV11','IVVB11','SMAL11','HASH11','DIVO11','NASD11','SPXI11','GOLD11','ACWI11','XINA11','BOVX11','ECOO11','FIND11','MATB11','PIBB11','BBSD11','DIVD11','TECK11','EURP11','QBTC11','ETHE11']);
   function adivinharClasse(t) {
@@ -1096,7 +1100,64 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!mcp) { vivo.estado = 'off'; agendarRender(); return; }
     await pedirVivo();
   }
+  /* ---------- renda fixa: CDB, LCI, LCA, Tesouro... corrigidos pelo CDI ou por taxa prefixada ---------- */
+  // no documento do ativo: rf_index 'cdi' (rf_taxa = % do CDI) ou 'pre' (rf_taxa = % ao ano), rf_venc AAAA-MM-DD.
+  // cada aplicação é uma Compra (quantidade 1, preço = valor aplicado); o resgate é uma Venda.
+  const rfConfig = (t) => {
+    if (classeDe(t) !== 'Renda fixa') return null;
+    const a = ativos.get(idSeg(t)) || {};
+    const idx = a.rf_index === 'pre' ? 'pre' : a.rf_index === 'cdi' ? 'cdi' : null;
+    return idx && ok(a.rf_taxa) && a.rf_taxa > 0 ? { idx, taxa: a.rf_taxa, venc: a.rf_venc || '' } : null;
+  };
+  const rfDesc = (cf, curto) => !cf ? 'defina a taxa' : (cf.idx === 'pre' ? `${NUM2.format(cf.taxa)}% a.a.${curto ? '' : ' prefixado'}` : `${NUM.format(cf.taxa)}% do CDI`) + (cf.venc && !curto ? ` · vence ${ddmmaa(cf.venc)}` : '');
+  // fator de uma aplicação feita em `de`, no fim do dia `ate` (dias úteis de `de` exclusive a `ate` inclusive)
+  function rfFator(cf, de, ate) {
+    if (cf.venc && ate > cf.venc) ate = cf.venc; // depois do vencimento não rende mais
+    if (!(ate > de)) return 1;
+    if (cf.idx === 'pre') return Math.pow(1 + cf.taxa / 100, uteisEntre(de, ate) / 252);
+    // CDI: taxa diária de cada trecho entre pontos da rentabilidade (b é o índice do CDI); fora deles, o CDI de agora
+    const k = cf.taxa / 100, cdiHoje = cdiDiario();
+    let f = 1, ant = null, feito = de;
+    const pedaco = (r, n) => { if (n > 0 && ok(r)) f *= Math.pow(1 + r * k, n); };
+    for (const p of diario) {
+      if (!ok(p.b) || p.b <= 0) continue;
+      if (p.d > ate) break;
+      if (p.d > feito) {
+        const n = ant ? uteisEntre(ant.d, p.d) : 0, r = n > 0 ? Math.pow(p.b / ant.b, 1 / n) - 1 : null;
+        pedaco(ok(r) && r > 0 ? r : cdiHoje, uteisEntre(feito, p.d)); // trecho sem CDI ainda (o BCB publica no dia seguinte): usa o de agora
+        feito = p.d;
+      }
+      ant = p;
+    }
+    pedaco(cdiHoje, uteisEntre(feito, ate));
+    return f;
+  }
+  // posição de renda fixa numa data: valor bruto corrigido, aplicado e IR estimado (tabela regressiva; LCI/LCA isentas)
+  function rfValor(t, data) {
+    const cf = rfConfig(t); if (!cf) return null;
+    const isento = /^(LCI|LCA|CRI|CRA)|DEB.*INC/i.test(t) || /\b(LCI|LCA|CRI|CRA)\b/i.test(ativos.get(idSeg(t))?.setor || '');
+    let valor = 0, aplicado = 0, ir = 0, qtd = 0, desde = '';
+    for (const x of txOrd) {
+      if (x.data > data) break;
+      if (String(x.ticker || '').toUpperCase() !== t) continue;
+      const q = ok(x.qtd) ? x.qtd : 0, pr = ok(x.preco) ? x.preco : 0;
+      if (x.tipo === 'Compra' || x.tipo === 'Saldo inicial') {
+        const ap = q * pr, v = ap * rfFator(cf, x.data, data), dias = (deIso(data) - deIso(x.data)) / 864e5;
+        const aliq = isento ? 0 : dias <= 180 ? 0.225 : dias <= 360 ? 0.2 : dias <= 720 ? 0.175 : 0.15;
+        valor += v; aplicado += ap; ir += Math.max(0, v - ap) * aliq; qtd += q; if (!desde) desde = x.data;
+      } else if (x.tipo === 'Venda' && qtd > 0) {
+        const fr = (qtd - Math.min(q, qtd)) / qtd; valor *= fr; aplicado *= fr; ir *= fr; qtd -= Math.min(q, qtd);
+      }
+    }
+    return qtd > 1e-9 ? { valor, aplicado, ir, liquido: valor - ir, qtd, desde, cf, isento } : null;
+  }
+  const rfUnit = (t, d) => { const r = rfValor(t, d); return r ? r.valor / r.qtd : null; };
+  const ultimoUtil = () => (diaUtil(hoje()) ? hoje() : anteriorUtil(hoje())); // fim de semana e feriado: vale o último pregão
   function cotacaoDe(t, at) {
+    if (classeDe(t) === 'Renda fixa') {
+      const ref = ultimoUtil(), r = rfValor(t, ref);
+      if (r) { const r0 = rfValor(t, anteriorUtil(ref)); return { cot: r.valor / r.qtd, fech: r0 ? r0.valor / r0.qtd : r.aplicado / r.qtd, fonte: 'rf', em: ref }; }
+    }
     const v = vivo.estado === 'ok' ? vivo.precos.get(t) : null;
     if (v && ok(v.p)) return { cot: v.p, fech: ok(v.f) ? v.f : null, fonte: 'vivo', em: v.hora };
     const c = cache?.precos?.[t];
@@ -1152,7 +1213,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     const daPagina = (d) => ok(pl[d]);
     const pT = diario.find((p) => p.d === T); if (pT && !daPagina(T)) return; // ponto oficial do dia já existe
     const pO = diario.find((p) => p.d === O);
-    const precoF = (t) => vivo.precos.get(t)?.f, precoP = (t) => vivo.precos.get(t)?.p;
+    const precoF = (t) => (rfConfig(t) ? rfUnit(t, O) : vivo.precos.get(t)?.f), precoP = (t) => (rfConfig(t) ? rfUnit(t, T) : vivo.precos.get(t)?.p);
     const valorEm = (pos, preco) => { let v = 0, falta = 0; for (const p of pos.values()) { if (!(p.qtd > 0)) continue; const x = preco(p.ticker); const at = ativos.get(idSeg(p.ticker)) || {}; const pr = ok(x) ? x : ok(at.cotacao) ? at.cotacao : p.custo / p.qtd; if (!ok(x)) falta += p.qtd * pr; v += p.qtd * pr; } return { v, falta }; };
     const fluxos = fluxosEntre;
     const cdiDia = cdiDiario(); if (!ok(cdiDia)) return;
@@ -1178,7 +1239,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (!B) base = { d: O, c: pO.c, b: pO.b, i: pO.i, pl: pl[O] }; // o primeiro ponto da série fica como está
       else {
         // patrimônio no último ponto: o que a página gravou, ou as cotações manuais daquele dia
-        const plB = daPagina(B.d) ? pl[B.d] : valorEm(carteiraAte(B.d), (t) => { const at = ativos.get(idSeg(t)); return at && ok(at.cotacao) && at.cotacao_em && at.cotacao_em <= B.d ? at.cotacao : precoF(t); }).v;
+        const plB = daPagina(B.d) ? pl[B.d] : valorEm(carteiraAte(B.d), (t) => { if (rfConfig(t)) return rfUnit(t, B.d); const at = ativos.get(idSeg(t)); return at && ok(at.cotacao) && at.cotacao_em && at.cotacao_em <= B.d ? at.cotacao : precoF(t); }).v;
         const vO = valorEm(carteiraAte(O), precoF); if (vO.falta > vO.v * 0.1) return;
         const { F, D } = fluxos(B.d, O); const den = plB + F / 2;
         if (!(plB > 0) || !(den > 0)) return;
@@ -1253,7 +1314,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     const pl = { ...(cfg.pl_pontos || {}) };
     const B = [...diario].reverse().find((p) => !ok(pl[p.d]) && p.d <= dias[dias.length - 1]);
     if (!B || !ib.has(B.d)) return;
-    const preco = (t, d) => { const m = fech.get(t); if (!m) return null; if (m.has(d)) return m.get(d)[3]; let u = null; for (const [dx, x] of m) if (dx <= d) u = x[3]; return u; };
+    const preco = (t, d) => { if (rfConfig(t)) return rfUnit(t, d); const m = fech.get(t); if (!m) return null; if (m.has(d)) return m.get(d)[3]; let u = null; for (const [dx, x] of m) if (dx <= d) u = x[3]; return u; };
     const valorEm = (d) => { let v = 0, falta = 0; for (const p of carteiraAte(d).values()) { if (!(p.qtd > 0)) continue; let pr = preco(p.ticker, d); if (!ok(pr)) { const at = ativos.get(idSeg(p.ticker)); pr = ok(at?.cotacao) ? at.cotacao : p.custo / p.qtd; falta += p.qtd * pr; } v += p.qtd * pr; } return { v, falta }; };
     let ant = { d: B.d, c: B.c, b: B.b, i: B.i, pl: valorEm(B.d).v };
     const novos = [];
@@ -1806,9 +1867,46 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     } catch (e) { console.error('Carteira, histórico:', e); histCache.set(t, { estado: 'erro', velas: [] }); }
     if (detalhe === t) agendarRender();
   }
+  // tela do ativo de renda fixa: evolução do valor, dados do título e quanto rendeu
+  function rfDetalhe(t, pos, rfc, kpi, box) {
+    const r = rfc ? rfValor(t, hoje()) : null;
+    $('#det-graf-nota').textContent = r ? `Valor bruto em cada dia útil desde a primeira aplicação, rendendo ${rfDesc(rfc, true)}. Tracejado: o valor aplicado.` : 'Informe o indexador e a taxa em Editar ativo para ver o rendimento.';
+    if (!r || !LWC) { box.replaceChildren(vazio(r ? 'O gráfico não carregou.' : 'Sem taxa definida para este título.', r ? 'Recarregue a página.' : 'Toque em Editar ativo e informe o indexador e a taxa.')); $('#l-det').textContent = ''; }
+    else {
+      const pts = []; const h = hoje();
+      for (let d = r.desde, k = 0; d <= h && k < 4000; d = somaDias(d, 1), k++) { if (!diaUtil(d) && d !== h) continue; const v = rfValor(t, d); if (v) pts.push({ d, v: v.valor, a: v.aplicado }); }
+      const g = grafico(box, 'detrf', (ch) => ({ v: ch.addAreaSeries({ lineColor: COR.accent, topColor: alpha(COR.accent, 0.22), bottomColor: alpha(COR.accent, 0.02), lineWidth: 2, priceLineVisible: false }), a: ch.addLineSeries({ color: COR.dim, lineWidth: 1, lineStyle: 2, priceLineVisible: false }) }), (v) => NUM2.format(v), true);
+      g.v.setData(pts.map((p) => ({ time: p.d, value: Math.round(p.v * 100) / 100 })));
+      g.a.setData(pts.map((p) => ({ time: p.d, value: Math.round(p.a * 100) / 100 })));
+      ajustar(g, `${t}|${pts.length}|${rfc.idx}${rfc.taxa}`);
+      const txt = (i) => { const p = pts[i]; return p ? `${ddmmaa(p.d)} · valor <b>${brl(p.v)}</b> · aplicado <b>${brl(p.a)}</b> · rendimento <b class="${cor(p.v - p.a)}">${sbrl(p.v - p.a)}</b>` : ''; };
+      const padrao = txt(pts.length - 1);
+      g.mover = (i) => { $('#l-det').innerHTML = i != null && pts[i] ? txt(i) : padrao; };
+      $('#l-det').innerHTML = padrao;
+    }
+    $('#leg-det').replaceChildren();
+    // dados do título
+    const lst = el('div', 'det-lista');
+    const item = (desc, meta, valor) => { const it = el('div', 'item'); it.append(el('div', 'item-desc', desc), el('div', 'item-meta', meta), el('div', 'item-valor', valor)); lst.append(it); };
+    const at = ativos.get(idSeg(t)) || {};
+    item('Rentabilidade', rfc ? (rfc.idx === 'pre' ? 'taxa fixa ao ano, em dias úteis' : 'sobre o CDI de cada dia útil') : 'não definida', rfDesc(rfc, true));
+    if (rfc?.venc) { const falta = Math.round((deIso(rfc.venc) - deIso(hoje())) / 864e5); item('Vencimento', falta > 0 ? `faltam ${NUM.format(falta)} dias` : 'vencido: o valor parou de render', ddmmaa(rfc.venc)); }
+    if (r) item('Imposto de renda', r.isento ? 'título isento' : 'regressivo: 22,5% até 180 dias, 20% até 360, 17,5% até 720, 15% depois', r.isento ? 'isento' : brl(r.ir));
+    if (at.setor) item('Descrição', '', at.setor);
+    $('#det-faixa').replaceChildren(lst);
+    $('#faixa-nota').textContent = 'Dados do título. Para mudar, use Editar ativo.';
+    // quanto rendeu
+    const ontem = r ? rfValor(t, anteriorUtil(ultimoUtil())) : null, fimMesAnt = r ? rfValor(t, iso(new Date(new Date().getFullYear(), new Date().getMonth(), 0))) : null;
+    const noDia = r && ontem ? r.valor - ontem.valor - (r.aplicado - ontem.aplicado) : null;
+    const noMes = r ? r.valor - (fimMesAnt ? fimMesAnt.valor : 0) - (r.aplicado - (fimMesAnt ? fimMesAnt.aplicado : 0)) : null;
+    $('#det-dia').replaceChildren(
+      kpi('Rendeu no último dia útil', ok(noDia) ? sbrl(noDia) : '—', null, '', cor(noDia)),
+      kpi('Rendeu no mês', ok(noMes) ? sbrl(noMes) : '—', null, nomeMes(mesAtual()), cor(noMes)));
+  }
   function renderDetalhe() {
     const t = detalhe; if (!t || !C) return;
-    if (!histCache.has(t)) carregarHistorico(t);
+    const ehRf = classeDe(t) === 'Renda fixa', rfc = ehRf ? rfConfig(t) : null;
+    if (!ehRf && !histCache.has(t)) carregarHistorico(t);
     const pos = C.abertas.find((a) => a.ticker === t);
     const at = ativos.get(idSeg(t)) || {};
     const q = vivo.estado === 'ok' ? vivo.precos.get(t) : null;
@@ -1822,11 +1920,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     $('#det-setor').textContent = at.setor || 'sem setor';
     $('#det-preco').textContent = ok(preco) ? NUM2.format(preco) : '—';
     const dv = $('#det-var'); dv.className = cor(varDia); dv.textContent = ok(varDia) ? `${spct(varDia)} no dia` : '';
+    $('#det-graf-tit').textContent = ehRf ? 'Evolução' : 'Preço';
+    $('#det-faixa-tit').textContent = ehRf ? 'Título' : 'Faixa de 52 semanas';
+    $('#seg-det').hidden = ehRf;
+    $('#det-editar').textContent = ehRf ? 'Taxa e vencimento' : 'Classe e setor';
+    if (ehRf) { $('#det-preco').textContent = rfDesc(rfc, true); if (!ok(varDia) || varDia < 0) dv.textContent = ''; }
     const kpi = (rot, val, sub, nota, c1, c2) => { const e = el('div', 'kpi'); e.append(el('div', 'kpi-rotulo', rot), el('div', 'kpi-valor ' + (c1 || ''), val)); if (sub) e.append(el('div', 'kpi-sub ' + (c2 || ''), sub)); if (nota) e.append(el('div', 'kpi-nota', nota)); return e; };
     const provT = provs.filter((p) => String(p.ticker || '').toUpperCase() === t);
     const provTot = provT.reduce((s, p) => s + (p.valor || 0), 0), prov12 = provT.filter((p) => p.data >= C.d12).reduce((s, p) => s + (p.valor || 0), 0);
     const kp = [];
-    if (pos) {
+    if (pos && ehRf) {
+      const r = rfValor(t, hoje());
+      kp.push(kpi('Valor bruto', brl(pos.valor), `${NUM.format(pos.qtd)} aplicaç${pos.qtd === 1 ? 'ão' : 'ões'}`, `${pct(pos.valor / C.patrimonio, 1)} da carteira`));
+      kp.push(kpi('Aplicado', brl(pos.custo), null, r?.desde ? `desde ${ddmmaa(r.desde)}` : ''));
+      kp.push(kpi('Rendimento', sbrl(pos.res), spct(pos.resPct), 'bruto, antes do IR', cor(pos.res), cor(pos.resPct)));
+      kp.push(kpi('Líquido de IR', r ? brl(r.liquido) : '—', null, !r ? 'informe a taxa em Taxa e vencimento' : r.isento ? 'isento de IR' : `IR estimado ${brl(r.ir)}, se resgatar hoje`));
+    } else if (pos) {
       kp.push(kpi('Posição', brl(pos.valor), `${NUM.format(pos.qtd)} cotas`, `${pct(pos.valor / C.patrimonio, 1)} da carteira`));
       kp.push(kpi('Preço médio', NUM2.format(pos.pm), null, `custo de ${brl(pos.custo)}`));
       kp.push(kpi('Resultado', sbrl(pos.res), spct(pos.resPct), 'sobre o preço médio, sem proventos', cor(pos.res), cor(pos.resPct)));
@@ -1839,8 +1948,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }
     $('#det-kpis').replaceChildren(...kp);
 
-    // gráfico de candles
+    // gráfico de candles; renda fixa mostra a evolução do valor
     const box = $('#g-det');
+    if (ehRf) rfDetalhe(t, pos, rfc, kpi, box);
+    else {
     if (h.estado === 'carregando') { box.replaceChildren(vazio('Carregando o histórico…', '')); $('#l-det').textContent = ''; }
     else if (h.estado === 'erro') { box.replaceChildren(vazio('Não deu para carregar o histórico agora.', 'Recarregue a página para tentar de novo.')); $('#l-det').textContent = ''; }
     else if (!LWC) { box.replaceChildren(vazio('O gráfico não carregou.', 'A biblioteca de gráficos não respondeu. Recarregue a página.')); $('#l-det').textContent = ''; }
@@ -1896,6 +2007,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     $('#det-dia').replaceChildren(
       kpi('Fechamento anterior', ok(fech) ? NUM2.format(fech) : '—', null, ''),
       kpi('Máxima e mínima do dia', q && ok(q.max) && ok(q.min) ? `${NUM2.format(q.max)} / ${NUM2.format(q.min)}` : '—', null, q && ok(q.ab) ? `abertura ${NUM2.format(q.ab)}` : ''));
+    }
 
     // proventos recebidos
     const pv = [...provT].sort((a, b) => ordenar(b, a));
@@ -2105,11 +2217,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       for (const a of [...g.itens].sort(cmp)) {
         const tr = el('tr');
         const tk = el('td', 'tk', a.ticker);
-        if (a.cot == null) tk.append(el('span', 'aviso', 'sem cotação'));
+        const rf = a.classe === 'Renda fixa', rfc = rf ? rfConfig(a.ticker) : null;
+        if (rf && !rfc) tk.append(el('span', 'aviso', 'defina a taxa'));
+        else if (a.cot == null) tk.append(el('span', 'aviso', 'sem cotação'));
         else if (a.fonte === 'manual' && vivo.estado === 'ok') tk.append(el('span', 'aviso', 'sem cotação ao vivo'));
-        const tc = el('td', 'num' + (a.cot == null || a.fonte === 'manual' ? ' fraco' : ''), a.cot != null ? NUM2.format(a.cot) : '—');
-        if (a.cotEm) tc.title = a.fonte === 'vivo' ? `ao vivo, ${hhmm(a.cotEm)} (atraso de ~15 min)` : a.fonte === 'retrato' ? `cotação salva em ${ddmm(a.cotEm)} ${hhmm(a.cotEm)}` : `cotação manual de ${ddmmaa(a.cotEm)}`;
-        tr.append(tk, el('td', 'num', NUM.format(a.qtd)), el('td', 'num', NUM2.format(a.pm)), tc, ...celDia([a]), el('td', 'num', brl(a.valor)), celRes(a.res, a.custo),
+        const tc = el('td', 'num' + (rf || a.cot == null || a.fonte === 'manual' ? ' fraco' : ''), rf ? rfDesc(rfc, true) : a.cot != null ? NUM2.format(a.cot) : '—');
+        if (rf) tc.title = rfDesc(rfc);
+        else if (a.cotEm) tc.title = a.fonte === 'vivo' ? `ao vivo, ${hhmm(a.cotEm)} (atraso de ~15 min)` : a.fonte === 'retrato' ? `cotação salva em ${ddmm(a.cotEm)} ${hhmm(a.cotEm)}` : `cotação manual de ${ddmmaa(a.cotEm)}`;
+        tr.append(tk, el('td', 'num', rf ? '—' : NUM.format(a.qtd)), el('td', 'num', rf ? '—' : NUM2.format(a.pm)), tc, ...celDia([a]), el('td', 'num', brl(a.valor)), celRes(a.res, a.custo),
           el('td', 'num' + (a.provTot ? '' : ' fraco'), a.provTot ? brl(a.provTot) : '—'), el('td', 'num' + (yoc(a) ? '' : ' fraco'), yoc(a) ? pct(yoc(a)) : '—'), el('td', 'num', pct(a.valor / c.patrimonio)));
         tr.tabIndex = 0; tr.title = `Abrir ${a.ticker}`;
         tr.addEventListener('click', () => abrirDetalhe(a.ticker));
@@ -2581,31 +2696,61 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     $('#ea-cot').value = ok(a.cotacao) ? mostrar(a.cotacao) : '';
     $('#ea-data').value = a.cotacao_em || hoje();
     $('#ea-setor').value = a.setor || '';
+    $('#ea-idx').value = a.rf_index === 'pre' ? 'pre' : 'cdi';
+    $('#ea-taxa').value = ok(a.rf_taxa) ? mostrar(a.rf_taxa) : ''; $('#ea-venc').value = a.rf_venc || '';
+    ajustarAtivo();
     $('#ea-erro').hidden = true;
     $('#ed-ativo').hidden = false; $('#ed-ativo').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   const fecharAtivo = () => { editAtivo = null; $('#ed-ativo').hidden = true; };
+  // renda fixa troca a cotação manual por indexador, taxa e vencimento
+  function ajustarAtivo() {
+    const rf = $('#ea-classe').value === 'Renda fixa';
+    $('#c-ea-cot').hidden = $('#c-ea-data').hidden = rf;
+    $('#c-ea-idx').hidden = $('#c-ea-taxa').hidden = $('#c-ea-venc').hidden = !rf;
+    $('#ea-taxa-rot').textContent = $('#ea-idx').value === 'pre' ? 'Taxa, % ao ano' : 'Taxa, % do CDI';
+    $('#ea-taxa').placeholder = $('#ea-idx').value === 'pre' ? '13,5' : '100';
+    $('#ea-setor-rot').textContent = rf ? 'Descrição' : 'Setor';
+    $('#ea-setor').placeholder = rf ? 'CDB BTG, liquidez diária…' : 'Bancos, Energia…';
+    $('#ea-nota').textContent = rf ? 'Renda fixa rende sozinha: cada aplicação é corrigida desde a data dela pelo CDI dos pontos diários da carteira (vezes a taxa) ou pela taxa prefixada, até o vencimento.' : 'Classe, setor e uma cotação manual de reserva. Com a cotação ao vivo ligada, a manual só vale para ativo que a planilha não cobre.';
+  }
+  $('#ea-classe').addEventListener('change', ajustarAtivo);
+  $('#ea-idx').addEventListener('change', ajustarAtivo);
   $('#ea-cancelar').addEventListener('click', fecharAtivo);
   $('#ea-lanc').addEventListener('click', () => { const t = editAtivo; fecharAtivo(); abrirAba('lancamentos'); lancModo = 'tx'; renderLanc(); abrirTx(null, t); });
   $('#f-ativo').addEventListener('submit', async (ev) => {
     ev.preventDefault(); if (!editAtivo || salvando) return;
-    const cot = lerNumero($('#ea-cot').value);
+    const rf = $('#ea-classe').value === 'Renda fixa';
+    const cot = rf ? null : lerNumero($('#ea-cot').value);
     if (cot != null && (!ok(cot) || cot <= 0)) { $('#ea-erro').textContent = 'Cotação inválida.'; $('#ea-erro').hidden = false; return; }
+    const taxa = rf ? lerNumero($('#ea-taxa').value) : null;
+    if (rf && (!ok(taxa) || taxa <= 0 || taxa > 500)) { $('#ea-erro').textContent = 'Informe a taxa (ex.: 100 para 100% do CDI, 13,5 para 13,5% ao ano).'; $('#ea-erro').hidden = false; return; }
+    const campos = { classe: $('#ea-classe').value, cotacao: cot, cotacao_em: cot == null ? null : ($('#ea-data').value || hoje()), setor: $('#ea-setor').value.trim() || null,
+      rf_index: rf ? $('#ea-idx').value : null, rf_taxa: rf ? taxa : null, rf_venc: rf ? $('#ea-venc').value || null : null };
     salvando = true;
-    try { await salvarAtivoDoc(editAtivo, { classe: $('#ea-classe').value, cotacao: cot, cotacao_em: cot == null ? null : ($('#ea-data').value || hoje()), setor: $('#ea-setor').value.trim() || null }); toast(`${editAtivo} salvo.`); fecharAtivo(); }
+    try { await salvarAtivoDoc(editAtivo, campos); toast(`${editAtivo} salvo.`); fecharAtivo(); }
     catch (e) { console.error('Carteira, ativo:', e); $('#ea-erro').textContent = mensagemErro(e); $('#ea-erro').hidden = false; }
     finally { salvando = false; }
   });
 
   /* ---------- editor: operação ---------- */
   const tipoTx = () => $('input[name="txtipo"]:checked').value;
+  // renda fixa: cada aplicação é uma Compra de quantidade 1 pelo valor aplicado; o resgate vende a posição inteira
+  const rfTx = () => $('#tx-classe').value === 'Renda fixa' && ['Compra', 'Venda', 'Saldo inicial'].includes(tipoTx());
+  function qtdPrecoRF(tipo, ticker, valor) {
+    const atual = editTx ? tx.find((x) => x.id === editTx) : null;
+    const q = tipo === 'Venda' ? (atual?.tipo === 'Venda' && ok(atual.qtd) ? atual.qtd : C?.pos.get(ticker)?.qtd || 1) : 1;
+    return { q, p: ok(valor) ? valor / q : valor };
+  }
   function ajustarTx() {
-    const t = tipoTx();
+    const t = tipoTx(), rf = rfTx();
     $('#c-fator').hidden = t !== 'Desdobramento';
     $('#c-qtd').hidden = $('#c-preco').hidden = t === 'Desdobramento';
-    $('#c-taxas').hidden = t === 'Desdobramento' || t === 'Bonificação';
+    if (rf) $('#c-qtd').hidden = true;
+    $('#c-taxas').hidden = rf || t === 'Desdobramento' || t === 'Bonificação';
     $('#c-qtd-rot').textContent = t === 'Bonificação' ? 'Ações recebidas' : 'Quantidade';
-    $('#c-preco-rot').textContent = t === 'Bonificação' ? 'Custo atribuído R$' : 'Preço R$';
+    $('#c-preco-rot').textContent = rf ? (t === 'Venda' ? 'Valor resgatado R$' : 'Valor aplicado R$') : t === 'Bonificação' ? 'Custo atribuído R$' : 'Preço R$';
+    if (rf) { $('#tx-ajuda').textContent = t === 'Venda' ? 'Resgate do título inteiro: informe o valor bruto resgatado. A diferença para o aplicado vira resultado realizado.' : 'Cada aplicação entra pelo valor aplicado e rende desde a data dela, pela taxa do título (indexador e taxa ficam em Ativos, no título).'; prevTx(); return; }
     $('#tx-ajuda').textContent = {
       Compra: 'A compra soma na quantidade e recalcula o preço médio. Taxas entram no custo.',
       Venda: 'A venda tira da quantidade e gera lucro ou prejuízo realizado. O preço médio não muda.',
@@ -2620,6 +2765,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     const tk = $('#tx-ativo').value.trim().toUpperCase();
     const pos = C?.pos.get(tk);
     let txt = '';
+    if (rfTx()) {
+      const r = t === 'Venda' && pos && pos.qtd > 0 ? rfValor(tk, hoje()) : null;
+      txt = !ok(p) ? `${t === 'Venda' ? 'Resgate' : 'Aplicação'}: <b>—</b>` : t === 'Venda' ? `Resgata <b>${brl(p)}</b>` + (pos && pos.qtd > 0 ? ` · aplicado ${brl(pos.custo)} · resultado <b class="${cor(p - pos.custo)}">${sbrl(p - pos.custo)}</b>` + (r ? ` · valor bruto hoje ${brl(r.valor)}` : '') : '') : `Aplica <b>${brl(p)}</b>` + (pos && pos.qtd > 0 ? ` · total aplicado ${brl(pos.custo + p)}` : '');
+      $('#tx-prev').innerHTML = txt; return;
+    }
     if (t === 'Desdobramento') { const f = lerNumero($('#tx-fator').value); txt = pos && ok(f) ? `Posição: <b>${NUM.format(pos.qtd)}</b> → <b>${NUM.format(Math.round(pos.qtd * f * 1e6) / 1e6)}</b>` : 'Informe o fator.'; }
     else if (ok(q) && ok(p)) {
       const tot = t === 'Venda' ? q * p - x : q * p + (t === 'Compra' ? x : 0);
@@ -2640,6 +2790,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     $('#tx-classe').value = classeDe(x?.ticker || ticker || '');
     $('#tx-corr').value = x?.corretora || (tx.length ? [...tx].sort(ordenar).pop().corretora || '' : '');
     $('#tx-qtd').value = mostrar(x?.qtd); $('#tx-preco').value = mostrar(x ? x.preco : ok(preco) ? Math.round(preco * 100) / 100 : null); $('#tx-taxas').value = mostrar(x?.taxas);
+    if (x && classeDe(x.ticker) === 'Renda fixa' && ok(x.qtd) && ok(x.preco)) $('#tx-preco').value = mostrar(r2(x.qtd * x.preco)); // renda fixa mostra o valor total
     $('#tx-fator').value = mostrar(x?.fator); $('#tx-obs').value = x?.obs || '';
     $('#tx-erro').hidden = true; $('#tx-excluir').hidden = !x; desarmar('#tx-excluir');
     $('#ed-tx').hidden = false; ajustarTx();
@@ -2649,7 +2800,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   const fecharTx = () => { editTx = null; $('#ed-tx').hidden = true; };
   for (const r of $$('input[name="txtipo"]')) r.addEventListener('change', ajustarTx);
   $('#f-tx').addEventListener('input', () => { $('#tx-erro').hidden = true; prevTx(); });
-  $('#tx-ativo').addEventListener('change', () => { const t = $('#tx-ativo').value.trim().toUpperCase(); $('#tx-ativo').value = t; if (t) $('#tx-classe').value = classeDe(t); prevTx(); });
+  $('#tx-ativo').addEventListener('change', () => { const t = $('#tx-ativo').value.trim().toUpperCase(); $('#tx-ativo').value = t; if (t) $('#tx-classe').value = classeDe(t); ajustarTx(); });
+  $('#tx-classe').addEventListener('change', ajustarTx);
   $('#tx-cancelar').addEventListener('click', fecharTx);
   const erroTx = (m) => { $('#tx-erro').textContent = m; $('#tx-erro').hidden = false; };
   $('#f-tx').addEventListener('submit', async (ev) => {
@@ -2661,7 +2813,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (tipo === 'Desdobramento') {
       const f = lerNumero($('#tx-fator').value); if (!ok(f) || f <= 0) return erroTx('Informe o fator (ex.: 10 ou 0,1).'); doc.fator = f;
     } else {
-      const q = lerNumero($('#tx-qtd').value), p = lerNumero($('#tx-preco').value), x = lerNumero($('#tx-taxas').value);
+      let q = lerNumero($('#tx-qtd').value), p = lerNumero($('#tx-preco').value), x = lerNumero($('#tx-taxas').value);
+      if (rfTx()) {
+        if (!ok(p) || p <= 0) return erroTx(tipo === 'Venda' ? 'Informe o valor resgatado.' : 'Informe o valor aplicado.');
+        ({ q, p } = qtdPrecoRF(tipo, ticker, p)); x = null;
+      }
       if (!ok(q) || q <= 0) return erroTx('Informe a quantidade.');
       if (!ok(p) || p < 0 || (tipo !== 'Bonificação' && p === 0)) return erroTx(tipo === 'Bonificação' ? 'Informe o custo atribuído (pode ser 0).' : 'Informe o preço.');
       if (x != null && (!ok(x) || x < 0)) return erroTx('Taxas inválidas.');
@@ -2676,7 +2832,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       await gravar(() => (editTx ? col.doc(editTx) : col.doc()).set(corpo));
       const cl = $('#tx-classe').value; const at = ativos.get(idSeg(ticker));
       if (!at || at.classe !== cl) await salvarAtivoDoc(ticker, { classe: cl });
-      toast(atual ? 'Operação atualizada.' : 'Operação salva.'); fecharTx();
+      toast(cl === 'Renda fixa' && !rfConfig(ticker) ? `Salvo. Falta a taxa de ${ticker}: abra o título e use Taxa e vencimento.` : atual ? 'Operação atualizada.' : 'Operação salva.'); fecharTx();
     } catch (e) { console.error('Carteira, operação:', e); erroTx(mensagemErro(e)); }
     finally { salvando = false; $('#tx-salvar').disabled = false; }
   });

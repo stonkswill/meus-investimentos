@@ -1,7 +1,8 @@
 # Meus Investimentos
 
-Carteira de investimentos da B3 que roda no navegador: ações, FIIs, BDRs e ETFs, com cotações do Google Finance
-(atraso de ~15 min), proventos, rentabilidade contra CDI e Ibovespa, mapa de calor do dia e gráficos de candles.
+Carteira de investimentos da B3 que roda no navegador: ações, FIIs, BDRs, ETFs e renda fixa, com cotações do
+Google Finance (atraso de ~15 min), proventos, rentabilidade contra CDI e Ibovespa, mapa de calor do dia e gráficos
+de candles.
 
 **Abrir:** <https://stonkswill.github.io/meus-investimentos/>
 
@@ -19,6 +20,10 @@ internet só duas coisas: a sua planilha de cotações no Google Sheets e a taxa
 - **Rentabilidade:** rentabilidade por cota (aportes e saques não distorcem), mês a mês, contra CDI e Ibovespa.
 - **Proventos:** por mês, por ano e por ativo, e a agenda do que vai cair. Um provento anunciado que você lança vira
   recebido sozinho no dia do pagamento, pelo número de cotas que você tinha na data com (JCP já com 15% de IR).
+- **Renda fixa:** CDB, LCI, LCA, Tesouro e afins, a um percentual do CDI ou prefixados. Cada aplicação rende desde
+  a data dela até o vencimento, com valor bruto, IR estimado pela tabela regressiva (LCI e LCA isentas), valor
+  líquido e gráfico da evolução. Lance cada aplicação como Compra, com a classe Renda fixa e o valor aplicado, e
+  informe a taxa na tela do título, em *Taxa e vencimento*.
 - **Aportes:** dinheiro novo que entrou em cada mês.
 - **Lançamentos:** compra, venda, desdobramento, grupamento, bonificação e saldo inicial; proventos recebidos.
 - **Ajustes:** planilha de cotações, importação de CSV (inclusive os extratos da Área do Investidor da B3),
