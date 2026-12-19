@@ -133,6 +133,24 @@ button, input, select, textarea { font: inherit; }
 .hlin .val { font-family: var(--font-num); font-size: .8rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hlin .val small { display: block; font-size: .72rem; }
 
+/* proventos de cada mês, por ativo */
+.pm-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.pm-mes { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 4px; background: var(--panel-2); }
+.pm-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.pm-cab b { font-family: var(--font-cond); font-weight: 600; font-size: .95rem; }
+.pm-cab b small { margin-left: 6px; font-family: var(--font-ui); font-weight: 400; font-size: .72rem; color: var(--muted); }
+.pm-cab span { font-family: var(--font-num); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pm-lin { display: grid; grid-template-columns: 4.9rem minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.pm-lin:last-child { border-bottom: 0; }
+.pm-lin:hover, .pm-lin:focus-visible { background: var(--hover); outline: none; }
+.pm-lin .tk { display: flex; align-items: center; gap: 6px; font-family: var(--font-num); font-weight: 500; font-size: .8rem; }
+.pm-lin .tk i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.pm-lin .meio { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pm-lin .trilho { height: 6px; border-radius: 999px; background: var(--trilho); position: relative; overflow: hidden; }
+.pm-lin .trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.pm-lin .meio small { font-size: .7rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-lin .v { font-family: var(--font-num); font-size: .8rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
 .pill { font-size: .72rem; font-weight: 500; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .pill.ok { background: var(--pos-bg); color: var(--pos); }
 .pill.at { background: var(--warn-bg); color: var(--warn); }
@@ -641,6 +659,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <div class="grafico" id="g-prov"></div>
       <div class="leitura" id="l-prov"></div>
     </article>
+    <article class="card">
+      <div class="card-cab"><div><h2 class="card-titulo">Quem pagou em cada mês</h2><p class="card-nota" id="pm-nota">Valores líquidos recebidos, por ativo, mês a mês.</p></div>
+        <div class="segs" role="group" aria-label="Período" id="seg-pm">
+          <button type="button" class="segb" data-n="6" aria-pressed="false">6m</button>
+          <button type="button" class="segb" data-n="12" aria-pressed="true">12m</button>
+          <button type="button" class="segb" data-n="0" aria-pressed="false">Tudo</button>
+        </div></div>
+      <div class="pm-grade" id="pm-grade"></div>
+    </article>
     <div class="duas-iguais">
       <article class="card">
         <div class="card-cab"><div><h2 class="card-titulo">Quem mais pagou</h2><p class="card-nota">Últimos 12 meses.</p></div></div>
@@ -978,7 +1005,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   const histCache = new Map(); // ticker -> { estado, velas }
   let txOrd = [];
   let aba = 'visao', lancModo = 'tx';
-  let periodo = { evo: 12, rent: 0, prov: 12, ap: 12 };
+  let periodo = { evo: 12, rent: 0, prov: 12, ap: 12, pm: 12 };
   let editTx = null, editPv = null, editAtivo = null, salvando = false;
   let ordPos = null; // { k: 'valor' | 'res' | 'prov' | 'yoc' | 'pct', dir: -1 | 1 }
   const pode = () => !!db && podeEditar !== false && estado === 'ok';
@@ -2425,7 +2452,49 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     const rows = [...anos.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([a, o]) => { const tr = el('tr'); tr.append(el('td', '', a), el('td', 'num', brl(o.Dividendo + o.Outro)), el('td', 'num', brl(o.JCP)), el('td', 'num', brl(o.Rendimento)), el('td', 'num', brl(o.Dividendo + o.JCP + o.Rendimento + o.Outro))); return tr; });
     if (!rows.length) { const tr = el('tr'); const td = el('td', 'mudo', 'Nenhum provento ainda.'); td.colSpan = 5; tr.append(td); rows.push(tr); }
     $('#tab-prov-ano tbody').replaceChildren(...rows);
+    renderProvMes();
     renderReceber();
+  }
+  // quanto cada ativo pagou em cada mês, do mês mais recente para trás
+  function renderProvMes() {
+    const am = mesAtual(), porMes = new Map();
+    for (const p of provs) {
+      const m = (p.data || '').slice(0, 7); if (m.length !== 7 || m > am) continue;
+      const t = String(p.ticker || '').toUpperCase();
+      const mm = porMes.get(m) || new Map(), o = mm.get(t) || { t, v: 0, tipos: new Set(), n: 0 };
+      o.v += p.valor || 0; o.tipos.add(p.tipo || 'Outro'); o.n++;
+      mm.set(t, o); porMes.set(m, mm);
+    }
+    let lista = [...porMes.keys()].sort().reverse();
+    if (periodo.pm > 0) { const corte = somaMes(am, -(periodo.pm - 1)); lista = lista.filter((m) => m >= corte); }
+    const box = $('#pm-grade');
+    if (!lista.length) { box.replaceChildren(vazio('Nenhum provento recebido no período.', '')); $('#pm-nota').textContent = 'Valores líquidos recebidos, por ativo, mês a mês.'; return; }
+    let total = 0;
+    box.replaceChildren(...lista.map((m) => {
+      const itens = [...porMes.get(m).values()].sort((a, b) => b.v - a.v || a.t.localeCompare(b.t));
+      const tot = itens.reduce((s, x) => s + x.v, 0), max = itens[0].v || 1;
+      total += tot;
+      const card = el('div', 'pm-mes'), cab = el('div', 'pm-cab'), nome = el('b', '', nomeMes(m));
+      if (m === am) nome.append(el('small', '', 'até agora'));
+      cab.append(nome, el('span', '', brl(tot)));
+      card.append(cab);
+      for (const x of itens) {
+        const cl = COR_CLASSE[classeDe(x.t)] || 'var(--muted)';
+        const l = el('div', 'pm-lin'); l.tabIndex = 0; l.title = `Abrir ${x.t}`;
+        const tk = el('span', 'tk'); const dot = el('i'); dot.style.background = cl; tk.append(dot, document.createTextNode(x.t));
+        const meio = el('div', 'meio'), tr = el('div', 'trilho'), bi = el('i');
+        bi.style.width = Math.max(2, x.v / max * 100).toFixed(1) + '%'; bi.style.background = cl; tr.append(bi);
+        const sub = el('small', '', [...x.tipos].join(' + ') + (x.n > 1 ? ` (${x.n})` : '') + ` · ${pct(x.v / tot, 0)}`);
+        sub.title = `${[...x.tipos].join(' + ')}${x.n > 1 ? `, ${x.n} pagamentos` : ''} · ${pct(x.v / tot, 1)} do que caiu no mês`;
+        meio.append(tr, sub);
+        l.append(tk, meio, el('span', 'v', brl(x.v)));
+        const abrir = () => abrirDetalhe(x.t);
+        l.addEventListener('click', abrir); l.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+        card.append(l);
+      }
+      return card;
+    }));
+    $('#pm-nota').textContent = `${lista.length} ${lista.length === 1 ? 'mês' : 'meses'} com proventos, ${brl(total)} no total. Valores líquidos recebidos; toque num ativo para abrir a tela dele.`;
   }
   function renderReceber() {
     const lista = C.receber || [];
@@ -2644,7 +2713,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     const trocar = () => { const k = th.dataset.ord; ordPos = !ordPos || ordPos.k !== k ? { k, dir: -1 } : ordPos.dir < 0 ? { k, dir: 1 } : null; renderAtivos(); };
     th.addEventListener('click', trocar); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trocar(); } });
   }
-  ligarSeg('#seg-evo', 'evo'); ligarSeg('#seg-rent', 'rent'); ligarSeg('#seg-prov', 'prov'); ligarSeg('#seg-ap', 'ap');
+  ligarSeg('#seg-evo', 'evo'); ligarSeg('#seg-rent', 'rent'); ligarSeg('#seg-prov', 'prov'); ligarSeg('#seg-ap', 'ap'); ligarSeg('#seg-pm', 'pm');
   for (const b of $$('#seg-lanc .segb')) b.addEventListener('click', () => { lancModo = b.dataset.n; fecharTx(); fecharPv(); renderLanc(); });
   for (const b of $$('#seg-hm .segb')) b.addEventListener('click', () => { hmModo = b.dataset.n; if (C) renderHeatmap(); });
   for (const b of $$('.seg-agrupar .segb')) b.addEventListener('click', () => { agrupar = b.dataset.n; try { localStorage.setItem('inv-agrupar', agrupar); } catch (e) {} if (C) render(); });
